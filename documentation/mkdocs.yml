@@ -1,0 +1,97 @@
+site_name: WikiCFP Scanner
+site_description: Find relevant academic conferences for your research papers using AI
+site_author: Neul Labs
+site_url: https://neul-labs.github.io/wikicfp-cli
+
+repo_name: neul-labs/wikicfp-cli
+repo_url: https://github.com/neul-labs/wikicfp-cli
+edit_uri: edit/main/documentation/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+  icon:
+    repo: fontawesome/brands/github
+  language: en
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: installation.md
+    - Quick Start: quickstart.md
+  - Reference:
+    - CLI Reference: cli-reference.md
+    - Configuration: configuration.md
+  - Development:
+    - Architecture: architecture.md
+    - Contributing: contributing.md
+  - Help:
+    - FAQ: faq.md
+    - Changelog: changelog.md
+
+plugins:
+  - search:
+      separator: '[\s\-\.]'
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.magiclink:
+      repo_url_shorthand: true
+      user: neul-labs
+      repo: wikicfp-cli
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/neul-labs/wikicfp-cli
+  generator: false
+
+copyright: Copyright &copy; 2024 Neul Labs
