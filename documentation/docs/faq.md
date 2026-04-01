@@ -37,7 +37,7 @@ Common questions and solutions for WikiCFP Scanner.
     Yes, you can install with pip:
 
     ```bash
-    pip install git+https://github.com/neul-labs/wikicfp-cli
+    pip install git+https://github.com/dipankar/wikicfp-cli
     ```
 
     However, uv is recommended for faster installation and better dependency resolution.
@@ -232,7 +232,7 @@ ls -la ~/.cache/wikicfp-scanner/
 
 If your issue isn't covered here:
 
-1. **Search existing issues**: Check [GitHub Issues](https://github.com/neul-labs/wikicfp-cli/issues)
+1. **Search existing issues**: Check [GitHub Issues](https://github.com/dipankar/wikicfp-cli/issues)
 2. **Open a new issue**: Include:
    - Command you ran
    - Full error message

@@ -17,7 +17,7 @@ Before installing, ensure you have:
 The fastest way to install as a global CLI tool:
 
 ```bash
-uv tool install git+https://github.com/neul-labs/wikicfp-cli
+uv tool install git+https://github.com/dipankar/wikicfp-cli
 ```
 
 Verify the installation:
@@ -31,7 +31,7 @@ wikicfp --version
 Clone the repository and use the install script:
 
 ```bash
-git clone https://github.com/neul-labs/wikicfp-cli
+git clone https://github.com/dipankar/wikicfp-cli
 cd wikicfp-cli
 ./install.sh
 ```
@@ -41,7 +41,7 @@ cd wikicfp-cli
 Install directly with pip:
 
 ```bash
-pip install git+https://github.com/neul-labs/wikicfp-cli
+pip install git+https://github.com/dipankar/wikicfp-cli
 ```
 
 ### Method 4: Development Installation
@@ -49,7 +49,7 @@ pip install git+https://github.com/neul-labs/wikicfp-cli
 For contributing or modifying the code:
 
 ```bash
-git clone https://github.com/neul-labs/wikicfp-cli
+git clone https://github.com/dipankar/wikicfp-cli
 cd wikicfp-cli
 uv sync --all-extras
 ```

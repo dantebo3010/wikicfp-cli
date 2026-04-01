@@ -1,10 +1,10 @@
 site_name: WikiCFP Scanner
 site_description: Find relevant academic conferences for your research papers using AI
-site_author: Neul Labs
-site_url: https://neul-labs.github.io/wikicfp-cli
+site_author: Dipankar Sarkar
+site_url: https://dipankar.github.io/wikicfp-cli
 
-repo_name: neul-labs/wikicfp-cli
-repo_url: https://github.com/neul-labs/wikicfp-cli
+repo_name: dipankar/wikicfp-cli
+repo_url: https://github.com/dipankar/wikicfp-cli
 edit_uri: edit/main/documentation/docs/
 
 theme:
@@ -77,7 +77,7 @@ markdown_extensions:
   - pymdownx.keys
   - pymdownx.magiclink:
       repo_url_shorthand: true
-      user: neul-labs
+      user: dipankar
       repo: wikicfp-cli
   - pymdownx.mark
   - pymdownx.smartsymbols
@@ -91,7 +91,7 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/neul-labs/wikicfp-cli
+      link: https://github.com/dipankar/wikicfp-cli
   generator: false
 
-copyright: Copyright &copy; 2024 Neul Labs
+copyright: Copyright &copy; 2024 Dipankar Sarkar

@@ -1,11 +1,11 @@
 # WikiCFP Scanner
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000)
-![Package manager: uv](https://img.shields.io/badge/uv-package%20manager-blueviolet)
+[![PyPI version](https://img.shields.io/pypi/v/wikicfp-scanner)](https://pypi.org/project/wikicfp-scanner/)
+[![Python](https://img.shields.io/pypi/pyversions/wikicfp-scanner)](https://pypi.org/project/wikicfp-scanner/)
+[![License](https://img.shields.io/pypi/l/wikicfp-scanner)](https://github.com/dipankar/wikicfp-cli/blob/main/LICENSE)
+[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000)](https://github.com/astral-sh/ruff)
 
-> Find the perfect academic conferences for your research papers using AI-powered relevance matching.
+**Stop manually searching for conferences. Let AI find the perfect venue for your paper.**
 
 WikiCFP Scanner is a command-line tool that scrapes [WikiCFP](http://www.wikicfp.com) for upcoming conferences, extracts information from your research paper (PDF or text), and uses Claude AI to rank conferences by relevance to your work.
 
@@ -30,13 +30,14 @@ WikiCFP Scanner is a command-line tool that scrapes [WikiCFP](http://www.wikicfp
 ### Installation
 
 ```bash
-# Using uv (recommended)
-uv tool install git+https://github.com/neul-labs/wikicfp-cli
+# Using pip (recommended)
+pip install wikicfp-scanner
 
-# Or clone and install locally
-git clone https://github.com/neul-labs/wikicfp-cli
-cd wikicfp-cli
-./install.sh
+# Using uv
+uv tool install wikicfp-scanner
+
+# Or from source
+pip install git+https://github.com/dipankar/wikicfp-cli
 ```
 
 ### Basic Usage
@@ -66,12 +67,12 @@ wikicfp scan --pdf paper.pdf --min-deadline-days 14 --max-deadline-days 90
 
 ## Documentation
 
-Full documentation available at: https://neul-labs.github.io/wikicfp-cli/
+Full documentation available at: https://dipankar.github.io/wikicfp-cli/
 
-- [Installation Guide](https://neul-labs.github.io/wikicfp-cli/installation/)
-- [Quick Start Tutorial](https://neul-labs.github.io/wikicfp-cli/quickstart/)
-- [CLI Reference](https://neul-labs.github.io/wikicfp-cli/cli-reference/)
-- [Configuration](https://neul-labs.github.io/wikicfp-cli/configuration/)
+- [Installation Guide](https://dipankar.github.io/wikicfp-cli/installation/)
+- [Quick Start Tutorial](https://dipankar.github.io/wikicfp-cli/quickstart/)
+- [CLI Reference](https://dipankar.github.io/wikicfp-cli/cli-reference/)
+- [Configuration](https://dipankar.github.io/wikicfp-cli/configuration/)
 
 ## Contributing
 
@@ -80,7 +81,7 @@ Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for gui
 ### Development Setup
 
 ```bash
-git clone https://github.com/neul-labs/wikicfp-cli
+git clone https://github.com/dipankar/wikicfp-cli
 cd wikicfp-cli
 uv sync --all-extras
 uv run ruff check .

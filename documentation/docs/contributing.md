@@ -15,7 +15,7 @@ Thank you for your interest in contributing to WikiCFP Scanner! This guide will 
 
 ```bash
 # Clone the repository
-git clone https://github.com/neul-labs/wikicfp-cli
+git clone https://github.com/dipankar/wikicfp-cli
 cd wikicfp-cli
 
 # Install with development dependencies
