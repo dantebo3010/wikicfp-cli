@@ -1,21 +1,25 @@
 """WikiCFP scraper for conference listings."""
 
+import logging
 import re
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import AsyncIterator, Optional
+from typing import cast
 from urllib.parse import quote_plus
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from ..config import CS_CATEGORIES
 from ..models import Conference
 from .base import BaseScraper
 
+logger = logging.getLogger(__name__)
+
 
 class WikiCFPScraper(BaseScraper):
     """Scrapes WikiCFP for conference listings."""
 
-    BASE_URL = "http://www.wikicfp.com"
+    BASE_URL = "https://www.wikicfp.com"
     CATEGORY_URL = f"{BASE_URL}/cfp/call?conference="
     EVENT_URL = f"{BASE_URL}/cfp/servlet/event.showcfp?eventid="
 
@@ -43,11 +47,12 @@ class WikiCFPScraper(BaseScraper):
                 if conference:
                     yield conference
             except Exception:
-                continue  # Skip malformed entries
+                logger.warning("Skipping malformed event row in category %s", category)
+                continue
 
     async def scrape_all_categories(
         self,
-        categories: Optional[list[str]] = None,
+        categories: list[str] | None = None,
     ) -> AsyncIterator[Conference]:
         """Scrape conferences from all CS categories.
 
@@ -98,7 +103,7 @@ class WikiCFPScraper(BaseScraper):
 
         return conf
 
-    def _find_event_rows(self, soup: BeautifulSoup):
+    def _find_event_rows(self, soup: BeautifulSoup) -> Iterator[Tag]:
         """Find event rows in WikiCFP listing table."""
         # Look for rows containing links to event pages
         for row in soup.find_all("tr"):
@@ -106,13 +111,13 @@ class WikiCFPScraper(BaseScraper):
             if link:
                 yield row
 
-    def _parse_event_row(self, row, category: str) -> Optional[Conference]:
+    def _parse_event_row(self, row: Tag, category: str) -> Conference | None:
         """Parse a table row into a Conference object."""
-        link = row.find("a", href=re.compile(r"eventid=\d+"))
+        link = cast(Tag, row.find("a", href=re.compile(r"eventid=\d+")))
         if not link:
             return None
 
-        href = link.get("href", "")
+        href = cast(str, link.get("href", ""))
         match = re.search(r"eventid=(\d+)", href)
         if not match:
             return None
@@ -130,7 +135,7 @@ class WikiCFPScraper(BaseScraper):
 
         # Extract deadline from row cells
         cells = row.find_all("td")
-        deadline = None
+        deadline: datetime | None = None
         for cell in cells:
             text = cell.get_text(strip=True)
             parsed = self._parse_date(text)
@@ -146,11 +151,11 @@ class WikiCFPScraper(BaseScraper):
             submission_deadline=deadline,
         )
 
-    def _extract_website_url(self, soup: BeautifulSoup) -> Optional[str]:
+    def _extract_website_url(self, soup: BeautifulSoup) -> str | None:
         """Extract conference website URL from CFP page."""
         # Look for external links (not wikicfp links)
         for link in soup.find_all("a", href=True):
-            href = link.get("href", "")
+            href = cast(str, link.get("href", ""))
             link_text = link.get_text(strip=True).lower()
 
             # Skip wikicfp internal links
@@ -166,7 +171,7 @@ class WikiCFPScraper(BaseScraper):
 
         # Fallback: look for any http link that's not wikicfp
         for link in soup.find_all("a", href=True):
-            href = link.get("href", "")
+            href = cast(str, link.get("href", ""))
             if href.startswith("http") and "wikicfp" not in href:
                 return href
 
@@ -195,7 +200,7 @@ class WikiCFPScraper(BaseScraper):
                 elif "where" in label:
                     conf.location = value
 
-    def _parse_date(self, text: str) -> Optional[datetime]:
+    def _parse_date(self, text: str) -> datetime | None:
         """Parse various date formats from WikiCFP."""
         if not text:
             return None
@@ -216,13 +221,13 @@ class WikiCFPScraper(BaseScraper):
 
         for fmt in formats:
             try:
-                return datetime.strptime(text, fmt).date()
+                return datetime.strptime(text, fmt)
             except ValueError:
                 continue
 
         return None
 
-    def _parse_date_range(self, text: str) -> Optional[tuple]:
+    def _parse_date_range(self, text: str) -> tuple | None:
         """Parse date range like 'Jan 15-17, 2025' or 'Jan 15 - Jan 17, 2025'."""
         if not text:
             return None
@@ -232,8 +237,8 @@ class WikiCFPScraper(BaseScraper):
         if match:
             month, start_day, end_day, year = match.groups()
             try:
-                start = datetime.strptime(f"{month} {start_day}, {year}", "%b %d, %Y").date()
-                end = datetime.strptime(f"{month} {end_day}, {year}", "%b %d, %Y").date()
+                start = datetime.strptime(f"{month} {start_day}, {year}", "%b %d, %Y")
+                end = datetime.strptime(f"{month} {end_day}, {year}", "%b %d, %Y")
                 return (start, end)
             except ValueError:
                 pass
@@ -243,8 +248,8 @@ class WikiCFPScraper(BaseScraper):
         if match:
             month1, day1, month2, day2, year = match.groups()
             try:
-                start = datetime.strptime(f"{month1} {day1}, {year}", "%b %d, %Y").date()
-                end = datetime.strptime(f"{month2} {day2}, {year}", "%b %d, %Y").date()
+                start = datetime.strptime(f"{month1} {day1}, {year}", "%b %d, %Y")
+                end = datetime.strptime(f"{month2} {day2}, {year}", "%b %d, %Y")
                 return (start, end)
             except ValueError:
                 pass

@@ -2,7 +2,6 @@
 
 import re
 from pathlib import Path
-from typing import Optional
 
 from ..models import Paper
 
@@ -176,7 +175,7 @@ class PDFExtractor:
         return []
 
 
-def create_paper_from_text(title: str, abstract: str, keywords: Optional[list[str]] = None) -> Paper:
+def create_paper_from_text(title: str, abstract: str, keywords: list[str] | None = None) -> Paper:
     """Create a Paper object from text input.
 
     Args:

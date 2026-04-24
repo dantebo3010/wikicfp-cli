@@ -1,0 +1,9 @@
+WikiCFP Scanner
+Copyright (c) 2024 Dipankar Sarkar
+
+This product is licensed under the MIT License.
+See the LICENSE file for the full license text.
+
+This software uses data from the following third-party sources:
+- WikiCFP (http://www.wikicfp.com) — conference listings and call-for-papers data
+- CORE Rankings (https://portal.core.edu.au/conf-ranks/) — conference quality rankings

@@ -1,10 +1,8 @@
 """Conference website scraper for submission links and author guidelines."""
 
 import re
-from typing import Optional
+from typing import cast
 from urllib.parse import urljoin, urlparse
-
-from bs4 import BeautifulSoup
 
 from ..config import SUBMISSION_SYSTEMS
 from ..models import Conference
@@ -14,7 +12,7 @@ from .base import BaseScraper
 class ConferenceSiteScraper(BaseScraper):
     """Scrapes conference websites for submission links and author guidelines."""
 
-    async def extract_submission_url(self, conf: Conference) -> Optional[str]:
+    async def extract_submission_url(self, conf: Conference) -> str | None:
         """Extract submission system URL from conference website.
 
         Args:
@@ -33,9 +31,9 @@ class ConferenceSiteScraper(BaseScraper):
         soup = self.parse_html(content)
 
         # Strategy 1: Look for known submission system domains
-        for system_name, domain in SUBMISSION_SYSTEMS.items():
+        for _system_name, domain in SUBMISSION_SYSTEMS.items():
             for link in soup.find_all("a", href=True):
-                href = link.get("href", "")
+                href = cast(str, link.get("href", ""))
                 if domain in href:
                     return href
 
@@ -51,7 +49,7 @@ class ConferenceSiteScraper(BaseScraper):
 
         for link in soup.find_all("a", href=True):
             link_text = link.get_text(strip=True).lower()
-            href = link.get("href", "")
+            href = cast(str, link.get("href", ""))
 
             for keyword in submission_keywords:
                 if keyword in link_text and href:
@@ -64,7 +62,7 @@ class ConferenceSiteScraper(BaseScraper):
         submission_paths = ["/submit", "/submission", "/paper", "/author", "/upload"]
 
         for link in soup.find_all("a", href=True):
-            href = link.get("href", "")
+            href = cast(str, link.get("href", ""))
             parsed = urlparse(href)
             for path in submission_paths:
                 if path in parsed.path.lower():
@@ -74,7 +72,7 @@ class ConferenceSiteScraper(BaseScraper):
 
         return None
 
-    async def extract_author_guidelines_url(self, conf: Conference) -> Optional[str]:
+    async def extract_author_guidelines_url(self, conf: Conference) -> str | None:
         """Extract author guidelines/formatting page URL.
 
         Args:
@@ -107,7 +105,7 @@ class ConferenceSiteScraper(BaseScraper):
 
         for link in soup.find_all("a", href=True):
             link_text = link.get_text(strip=True).lower()
-            href = link.get("href", "")
+            href = cast(str, link.get("href", ""))
 
             for keyword in guideline_keywords:
                 if keyword in link_text and href:
@@ -126,7 +124,7 @@ class ConferenceSiteScraper(BaseScraper):
         ]
 
         for link in soup.find_all("a", href=True):
-            href = link.get("href", "")
+            href = cast(str, link.get("href", ""))
             parsed = urlparse(href)
             for path in guideline_paths:
                 if path in parsed.path.lower():
@@ -136,7 +134,7 @@ class ConferenceSiteScraper(BaseScraper):
 
         return None
 
-    async def fetch_author_guidelines_text(self, conf: Conference) -> Optional[str]:
+    async def fetch_author_guidelines_text(self, conf: Conference) -> str | None:
         """Fetch and extract text from author guidelines page.
 
         Args:
@@ -172,7 +170,7 @@ class ConferenceSiteScraper(BaseScraper):
         # Limit text length for Claude analysis
         return text[:10000] if len(text) > 10000 else text
 
-    def extract_submission_url_from_cfp(self, cfp_text: str) -> Optional[str]:
+    def extract_submission_url_from_cfp(self, cfp_text: str) -> str | None:
         """Extract submission URL from CFP text.
 
         Args:

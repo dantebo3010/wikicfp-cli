@@ -1,14 +1,19 @@
 """Claude Code subprocess integration for analysis."""
 
 import json
+import logging
 import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Optional
 
 from ..config import Config
 from ..models import Conference, Paper, RelevanceScore, SubmissionFormat
+
+logger = logging.getLogger(__name__)
+
+# Characters that should not appear in a safe executable path
+_UNSAFE_PATH_CHARS = re.compile(r"[;|&$()`\"'\n\r<>]")
 
 
 class ClaudeAnalyzer:
@@ -22,8 +27,9 @@ class ClaudeAnalyzer:
         """Find claude CLI executable."""
         # Check configured path
         path = self.config.claude_path
-        if shutil.which(path):
-            return path
+        resolved = shutil.which(path)
+        if resolved:
+            return self._validate_path(resolved)
 
         # Try common locations
         candidates = [
@@ -34,12 +40,37 @@ class ClaudeAnalyzer:
         ]
 
         for candidate in candidates:
-            if shutil.which(candidate):
-                return candidate
+            resolved = shutil.which(candidate)
+            if resolved:
+                return self._validate_path(resolved)
 
         raise RuntimeError(
-            "Claude CLI not found. Please install Claude Code or set CLAUDE_PATH environment variable."
+            "Claude CLI not found. "
+            "Please install Claude Code or set CLAUDE_PATH environment variable."
         )
+
+    def _validate_path(self, path: str) -> str:
+        """Validate that the resolved path is a safe executable.
+
+        Args:
+            path: Path to validate.
+
+        Returns:
+            The validated path.
+
+        Raises:
+            RuntimeError: If the path is not safe.
+        """
+        if _UNSAFE_PATH_CHARS.search(path):
+            raise RuntimeError(f"Unsafe characters detected in Claude CLI path: {path}")
+
+        p = Path(path)
+        if not p.exists():
+            raise RuntimeError(f"Claude CLI path does not exist: {path}")
+        if not p.is_file():
+            raise RuntimeError(f"Claude CLI path is not a file: {path}")
+
+        return str(p.resolve())
 
     def analyze_relevance(self, paper: Paper, conference: Conference) -> RelevanceScore:
         """Analyze if a paper is relevant to a conference using Claude.
@@ -71,15 +102,25 @@ class ClaudeAnalyzer:
             )
 
             if result.returncode != 0:
+                logger.warning(
+                    "Claude relevance analysis failed for %s: %s",
+                    conference.acronym,
+                    result.stderr[:200],
+                )
                 return self._default_score(f"Claude error: {result.stderr[:200]}")
 
             return self._parse_relevance_response(result.stdout)
 
         except subprocess.TimeoutExpired:
+            logger.warning("Claude relevance analysis timed out for %s", conference.acronym)
             return self._default_score("Analysis timed out")
         except FileNotFoundError:
+            logger.error("Claude CLI not found at %s", self.claude_path)
             return self._default_score("Claude CLI not found")
         except Exception as e:
+            logger.exception(
+                "Unexpected error during relevance analysis for %s", conference.acronym
+            )
             return self._default_score(str(e)[:200])
 
     def extract_formatting(self, guidelines_text: str) -> SubmissionFormat:
@@ -114,11 +155,13 @@ class ClaudeAnalyzer:
             )
 
             if result.returncode != 0:
+                logger.warning("Claude formatting extraction failed: %s", result.stderr[:200])
                 return SubmissionFormat(raw_text=guidelines_text[:500])
 
             return self._parse_formatting_response(result.stdout, guidelines_text)
 
         except Exception:
+            logger.exception("Unexpected error during formatting extraction")
             return SubmissionFormat(raw_text=guidelines_text[:500])
 
     def _build_relevance_prompt(self, paper: Paper, conference: Conference) -> str:
@@ -131,7 +174,7 @@ class ClaudeAnalyzer:
 ## Paper
 Title: {paper.title}
 Abstract: {paper.abstract[:1000]}
-Keywords: {', '.join(paper.keywords) if paper.keywords else 'Not specified'}
+Keywords: {", ".join(paper.keywords) if paper.keywords else "Not specified"}
 
 ## Conference
 Name: {conference.name}
@@ -183,6 +226,7 @@ If information is not found, use null for optional fields and "Unknown" for temp
             # Find JSON in response
             json_match = re.search(r"\{[\s\S]*\}", response)
             if not json_match:
+                logger.warning("No JSON found in Claude relevance response")
                 return self._default_score("No JSON found in response")
 
             data = json.loads(json_match.group())
@@ -195,16 +239,16 @@ If information is not found, use null for optional fields and "Unknown" for temp
             )
 
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+            logger.warning("Failed to parse Claude relevance response: %s", e)
             return self._default_score(f"Parse error: {e}")
 
-    def _parse_formatting_response(
-        self, response: str, original_text: str
-    ) -> SubmissionFormat:
+    def _parse_formatting_response(self, response: str, original_text: str) -> SubmissionFormat:
         """Parse Claude's formatting extraction response."""
         try:
             # Find JSON in response
             json_match = re.search(r"\{[\s\S]*\}", response)
             if not json_match:
+                logger.warning("No JSON found in Claude formatting response")
                 return SubmissionFormat(raw_text=original_text[:500])
 
             data = json.loads(json_match.group())
@@ -222,6 +266,7 @@ If information is not found, use null for optional fields and "Unknown" for temp
             )
 
         except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            logger.warning("Failed to parse Claude formatting response")
             return SubmissionFormat(raw_text=original_text[:500])
 
     def _default_score(self, reason: str) -> RelevanceScore:

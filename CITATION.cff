@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "WikiCFP Scanner"
+abstract: "AI-powered CLI to find the perfect academic conferences for your research papers"
+authors:
+  - family-names: Sarkar
+    given-names: Dipankar
+    email: me@dipankar.name
+repository-code: "https://github.com/dipankar/wikicfp-cli"
+documentation: "https://dipankar.github.io/wikicfp-cli/"
+license: MIT

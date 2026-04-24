@@ -14,7 +14,7 @@ from ..models import RankedConference
 class OutputFormatter:
     """Format ranked conferences for output."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.console = Console()
 
     def format_table(self, conferences: list[RankedConference], limit: int = 20) -> None:
@@ -40,9 +40,7 @@ class OutputFormatter:
 
             # Format deadline
             deadline = (
-                conf.submission_deadline.strftime("%Y-%m-%d")
-                if conf.submission_deadline
-                else "TBD"
+                conf.submission_deadline.strftime("%Y-%m-%d") if conf.submission_deadline else "TBD"
             )
 
             # Format CORE rank with color
@@ -249,11 +247,7 @@ class OutputFormatter:
                     i,
                     conf.acronym,
                     conf.name,
-                    (
-                        conf.submission_deadline.isoformat()
-                        if conf.submission_deadline
-                        else ""
-                    ),
+                    (conf.submission_deadline.isoformat() if conf.submission_deadline else ""),
                     conf.core_rank.value,
                     f"{rc.relevance.topic_match:.2f}",
                     f"{rc.combined_score:.2f}",

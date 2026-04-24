@@ -1,0 +1,68 @@
+"""Tests for configuration."""
+
+from pathlib import Path
+
+import pytest
+
+from wikicfp_scanner.config import (
+    CS_CATEGORIES,
+    SUBMISSION_SYSTEMS,
+    TEMPLATE_PATTERNS,
+    CacheConfig,
+    Config,
+    RankingConfig,
+    ScraperConfig,
+)
+
+
+class TestScraperConfig:
+    def test_defaults(self) -> None:
+        cfg = ScraperConfig()
+        assert cfg.rate_limit_seconds == 5.0
+        assert cfg.max_retries == 3
+        assert cfg.retry_backoff == 2.0
+        assert cfg.timeout_seconds == 30.0
+        assert "WikiCFP-Scanner" in cfg.user_agent
+
+
+class TestCacheConfig:
+    def test_defaults(self) -> None:
+        cfg = CacheConfig()
+        assert cfg.cache_dir == Path.home() / ".cache" / "wikicfp-scanner"
+        assert cfg.conference_ttl_hours == 24
+
+    def test_custom_dir(self, tmp_path: Path) -> None:
+        cfg = CacheConfig(cache_dir=tmp_path / "test")
+        assert cfg.cache_dir == tmp_path / "test"
+
+
+class TestRankingConfig:
+    def test_weights_sum_to_one(self) -> None:
+        cfg = RankingConfig()
+        assert cfg.topic_weight + cfg.deadline_weight + cfg.tier_weight == pytest.approx(1.0)
+
+
+class TestConfig:
+    def test_claude_path_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("CLAUDE_PATH", "/custom/claude")
+        cfg = Config()
+        assert cfg.claude_path == "/custom/claude"
+
+    def test_claude_path_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("CLAUDE_PATH", raising=False)
+        cfg = Config()
+        assert cfg.claude_path == "claude"
+
+
+class TestConstants:
+    def test_cs_categories_not_empty(self) -> None:
+        assert len(CS_CATEGORIES) > 0
+        assert "machine learning" in CS_CATEGORIES
+
+    def test_submission_systems(self) -> None:
+        assert "easychair" in SUBMISSION_SYSTEMS
+        assert "openreview" in SUBMISSION_SYSTEMS
+
+    def test_template_patterns(self) -> None:
+        assert "IEEE" in TEMPLATE_PATTERNS
+        assert "ACM" in TEMPLATE_PATTERNS

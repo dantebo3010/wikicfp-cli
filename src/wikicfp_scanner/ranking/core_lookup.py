@@ -3,7 +3,6 @@
 import csv
 import re
 from pathlib import Path
-from typing import Optional
 
 from ..models import CoreRank
 
@@ -11,7 +10,7 @@ from ..models import CoreRank
 class CORELookup:
     """Look up CORE rankings for conferences."""
 
-    def __init__(self, csv_path: Optional[Path] = None):
+    def __init__(self, csv_path: Path | None = None):
         """Initialize CORE lookup.
 
         Args:
@@ -27,7 +26,7 @@ class CORELookup:
     def _load_rankings(self, csv_path: Path) -> None:
         """Load CORE rankings from CSV file."""
         try:
-            with open(csv_path, "r", encoding="utf-8", errors="ignore") as f:
+            with open(csv_path, encoding="utf-8", errors="ignore") as f:
                 # Try to detect CSV format
                 sample = f.read(4096)
                 f.seek(0)
@@ -75,7 +74,7 @@ class CORELookup:
         acronym = None
         name = None
 
-        for i, cell in enumerate(row):
+        for _i, cell in enumerate(row):
             cell = cell.strip()
 
             # Check if this is a rank
@@ -85,10 +84,9 @@ class CORELookup:
                 # Likely an acronym (all caps, reasonable length)
                 if not acronym:
                     acronym = cell
-            elif len(cell) > 15 and not cell.isdigit():
+            elif len(cell) > 15 and not cell.isdigit() and not name:
                 # Likely a conference name
-                if not name:
-                    name = cell
+                name = cell
 
         if rank and (acronym or name):
             if acronym:

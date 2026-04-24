@@ -3,7 +3,6 @@
 from dataclasses import dataclass, field
 from datetime import date
 from enum import Enum
-from typing import Optional
 
 
 class CoreRank(Enum):
@@ -32,14 +31,14 @@ class SubmissionFormat:
     """Formatting requirements for paper submission."""
 
     template: str = "Unknown"
-    page_limit: Optional[int] = None
+    page_limit: int | None = None
     page_limit_type: str = "unknown"  # "strict", "soft", "references excluded"
     format_type: str = "unknown"  # "single-column", "double-column"
     anonymized: bool = False
-    template_url: Optional[str] = None
-    style_guide_url: Optional[str] = None
+    template_url: str | None = None
+    style_guide_url: str | None = None
     file_format: str = "PDF"
-    abstract_limit: Optional[int] = None
+    abstract_limit: int | None = None
     raw_text: str = ""
 
 
@@ -51,18 +50,18 @@ class Conference:
     name: str
     acronym: str
     wikicfp_url: str
-    website_url: Optional[str] = None
-    submission_deadline: Optional[date] = None
-    notification_date: Optional[date] = None
-    conference_start: Optional[date] = None
-    conference_end: Optional[date] = None
-    location: Optional[str] = None
+    website_url: str | None = None
+    submission_deadline: date | None = None
+    notification_date: date | None = None
+    conference_start: date | None = None
+    conference_end: date | None = None
+    location: str | None = None
     topics: list[str] = field(default_factory=list)
-    cfp_text: Optional[str] = None
+    cfp_text: str | None = None
     core_rank: CoreRank = CoreRank.UNRANKED
     categories: list[str] = field(default_factory=list)
-    submission_url: Optional[str] = None
-    formatting: Optional[SubmissionFormat] = None
+    submission_url: str | None = None
+    formatting: SubmissionFormat | None = None
 
 
 @dataclass
@@ -71,9 +70,9 @@ class Paper:
 
     title: str
     abstract: str
-    source_path: Optional[str] = None
+    source_path: str | None = None
     keywords: list[str] = field(default_factory=list)
-    full_text: Optional[str] = None
+    full_text: str | None = None
 
 
 @dataclass

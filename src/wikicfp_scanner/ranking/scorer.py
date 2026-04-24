@@ -1,16 +1,19 @@
 """Combined ranking algorithm for conferences."""
 
+import logging
 from datetime import date
 
 from ..config import RankingConfig
 from ..models import Conference, RankedConference, RelevanceScore
 from .core_lookup import CORELookup
 
+logger = logging.getLogger(__name__)
+
 
 class ConferenceScorer:
     """Calculate combined ranking scores for conferences."""
 
-    def __init__(self, config: RankingConfig, core_lookup: CORELookup):
+    def __init__(self, config: RankingConfig, core_lookup: CORELookup) -> None:
         """Initialize scorer.
 
         Args:
@@ -110,6 +113,7 @@ class ConferenceScorer:
         # Sort by combined score descending
         ranked.sort(key=lambda x: x.combined_score, reverse=True)
 
+        logger.info("Ranked %d conferences", len(ranked))
         return ranked
 
     def filter_by_deadline(
@@ -143,4 +147,11 @@ class ConferenceScorer:
             if min_days <= days_until <= max_days:
                 filtered.append(conf)
 
+        logger.info(
+            "Filtered %d conferences to %d with deadlines in %d-%d days",
+            len(conferences),
+            len(filtered),
+            min_days,
+            max_days,
+        )
         return filtered
