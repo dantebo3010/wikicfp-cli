@@ -10,6 +10,13 @@ from ..models import CoreRank
 logger = logging.getLogger(__name__)
 
 
+def _normalize_name(name: str) -> str:
+    """Build the same key for CSV titles and queries without joining adjacent words."""
+    name = re.sub(r"[\W_]+", " ", name.lower()).strip()
+    name = re.sub(r"^(?:the |annual )+", "", name)
+    return re.sub(r" \d{4}$", "", name)
+
+
 class CORELookup:
     """Look up CORE rankings for conferences."""
 
@@ -102,8 +109,8 @@ class CORELookup:
                 if base_acronym != acronym:
                     self._acronym_index[base_acronym.upper()] = rank
 
-            if name:
-                self._name_index[name.lower()] = rank
+            if name and (key := _normalize_name(name)):
+                self._name_index[key] = rank
 
     def _guess_row(self, row: list[str]) -> tuple[CoreRank | None, str | None, str | None]:
         """Heuristic column detection for CSVs of unknown layout."""
@@ -163,18 +170,11 @@ class CORELookup:
                 if var in self._acronym_index:
                     return self._acronym_index[var]
 
-        # Try full name
+        # A shorter title may be part of a different conference's name.
         if conference_name:
-            name_lower = conference_name.lower()
-
-            # Direct lookup
-            if name_lower in self._name_index:
-                return self._name_index[name_lower]
-
-            # Partial match
-            for indexed_name, rank in self._name_index.items():
-                if indexed_name in name_lower or name_lower in indexed_name:
-                    return rank
+            key = _normalize_name(conference_name)
+            if key in self._name_index:
+                return self._name_index[key]
 
         # Try extracting acronym from name
         if conference_name and not acronym:

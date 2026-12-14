@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from wikicfp_scanner.models import CoreRank
 from wikicfp_scanner.ranking.core_lookup import CORELookup
 
@@ -13,6 +15,31 @@ def test_headered_csv() -> None:
     assert lookup.lookup("", "ICML 2026") == CoreRank.A_STAR
     assert lookup.lookup("", "NeurIPS") == CoreRank.A_STAR
     assert lookup.lookup("International Conference on Learning Representations") == CoreRank.A
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "International Conference on Machine Learning and Cybernetics",
+        "Machine Learning",
+        "Conference on Learning",
+    ],
+)
+def test_partial_names_do_not_inherit_a_rank(name: str) -> None:
+    assert CORELookup(FIXTURE).lookup(name) == CoreRank.UNRANKED
+
+
+def test_normalize_query_name() -> None:
+    name = "  The Annual INTERNATIONAL  Conference on Machine-Learning (2026) "
+    assert CORELookup(FIXTURE).lookup(name) == CoreRank.A_STAR
+
+
+def test_normalize_csv_name(tmp_path: Path) -> None:
+    csv_file = tmp_path / "core.csv"
+    csv_file.write_text("Conference,Acronym,Rank\nAnnual Data-Science Symposium 2025,DSS,B\n")
+    lookup = CORELookup(csv_file)
+    assert lookup.lookup("Data Science Symposium") == CoreRank.B
+    assert lookup.lookup("Data Science Symposium Workshops") == CoreRank.UNRANKED
 
 
 def test_core_portal_export_without_header(tmp_path: Path) -> None:
