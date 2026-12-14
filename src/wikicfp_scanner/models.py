@@ -83,6 +83,7 @@ class RelevanceScore:
     reasoning: str
     matched_topics: list[str] = field(default_factory=list)
     confidence: float = 0.5  # 0.0 - 1.0
+    analyzed: bool = True  # False when Claude was skipped or failed
 
 
 @dataclass

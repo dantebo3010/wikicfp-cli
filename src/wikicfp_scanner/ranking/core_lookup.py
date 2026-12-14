@@ -1,10 +1,13 @@
 """CORE conference rankings lookup."""
 
 import csv
+import logging
 import re
 from pathlib import Path
 
 from ..models import CoreRank
+
+logger = logging.getLogger(__name__)
 
 
 class CORELookup:
@@ -19,6 +22,8 @@ class CORELookup:
         self.rankings: dict[str, CoreRank] = {}
         self._acronym_index: dict[str, CoreRank] = {}
         self._name_index: dict[str, CoreRank] = {}
+        self._columns: dict[str, int] = {}
+        self.path = csv_path
 
         if csv_path and csv_path.exists():
             self._load_rankings(csv_path)
@@ -41,52 +46,53 @@ class CORELookup:
 
                 reader = csv.reader(f, delimiter=delimiter)
 
-                # Skip header if present
                 first_row = next(reader, None)
-                if first_row and any(
-                    header in first_row[0].lower() for header in ["title", "name", "acronym", "id"]
-                ):
-                    pass  # Header row, continue
-                else:
-                    # Not a header, process this row
-                    if first_row:
-                        self._process_row(first_row)
+                header = [c.strip().lower() for c in first_row] if first_row else []
+                if header and ("rank" in header or "acronym" in header or "title" in header):
+                    self._columns = self._header_columns(header)
+                elif first_row:
+                    self._columns = self._positional_columns(first_row)
+                    self._process_row(first_row)
 
                 for row in reader:
                     self._process_row(row)
 
-        except Exception:
+        except (OSError, csv.Error):
             # If loading fails, continue with empty rankings
-            pass
+            logger.warning("Could not read CORE rankings from %s", csv_path, exc_info=True)
+
+    @staticmethod
+    def _header_columns(header: list[str]) -> dict[str, int]:
+        columns: dict[str, int] = {}
+        for i, name in enumerate(header):
+            if name in ("title", "name", "conference") and "name" not in columns:
+                columns["name"] = i
+            elif name == "acronym":
+                columns["acronym"] = i
+            elif name in ("rank", "core rank") and "rank" not in columns:
+                columns["rank"] = i
+        return columns
+
+    @staticmethod
+    def _positional_columns(row: list[str]) -> dict[str, int]:
+        """The CORE portal export has no header: ID, Title, Acronym, Source, Rank, ..."""
+        if len(row) >= 5 and row[0].strip().isdigit():
+            return {"name": 1, "acronym": 2, "rank": 4}
+        return {}
 
     def _process_row(self, row: list[str]) -> None:
         """Process a single CSV row."""
         if len(row) < 3:
             return
 
-        # Try to identify columns
-        # Common formats:
-        # 1. ID, Title, Acronym, Source, Rank
-        # 2. Title, Acronym, Rank
-        # 3. Acronym, Title, Rank
-
-        rank = None
-        acronym = None
-        name = None
-
-        for _i, cell in enumerate(row):
-            cell = cell.strip()
-
-            # Check if this is a rank
-            if cell in ("A*", "A", "B", "C"):
-                rank = self._parse_rank(cell)
-            elif cell.upper() == cell and len(cell) <= 15 and len(cell) >= 2:
-                # Likely an acronym (all caps, reasonable length)
-                if not acronym:
-                    acronym = cell
-            elif len(cell) > 15 and not cell.isdigit() and not name:
-                # Likely a conference name
-                name = cell
+        cols = self._columns
+        if cols and all(k in cols for k in ("acronym", "rank")) and len(row) > max(cols.values()):
+            rank_cell = row[cols["rank"]].strip()
+            rank = self._parse_rank(rank_cell) if rank_cell in ("A*", "A", "B", "C") else None
+            acronym = row[cols["acronym"]].strip() or None
+            name = row[cols["name"]].strip() if "name" in cols else None
+        else:
+            rank, acronym, name = self._guess_row(row)
 
         if rank and (acronym or name):
             if acronym:
@@ -98,6 +104,25 @@ class CORELookup:
 
             if name:
                 self._name_index[name.lower()] = rank
+
+    def _guess_row(self, row: list[str]) -> tuple[CoreRank | None, str | None, str | None]:
+        """Heuristic column detection for CSVs of unknown layout."""
+        rank = None
+        acronym = None
+        name = None
+        for cell in row:
+            cell = cell.strip()
+            if not cell or cell.isdigit():
+                continue
+            if cell in ("A*", "A", "B", "C"):
+                rank = self._parse_rank(cell)
+            elif 2 <= len(cell) <= 15 and " " not in cell and any(ch.isupper() for ch in cell):
+                # Likely an acronym (short, no spaces, has capitals: ICML, NeurIPS)
+                if not acronym:
+                    acronym = cell
+            elif len(cell) > 15 and not name:
+                name = cell
+        return rank, acronym, name
 
     def _parse_rank(self, rank_str: str) -> CoreRank:
         """Parse rank string to CoreRank enum."""
