@@ -34,3 +34,8 @@ def setup_logging(verbose: int = 0, quiet: bool = False) -> None:
         handlers=[RichLogHandler()],
         force=True,
     )
+    # PDF libraries log a warning for every malformed object; keep them quiet
+    # unless debugging.
+    if level > logging.DEBUG:
+        for noisy in ("pypdf", "pdfminer", "pdfplumber"):
+            logging.getLogger(noisy).setLevel(logging.ERROR)

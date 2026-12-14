@@ -14,8 +14,8 @@ from ..models import RankedConference
 class OutputFormatter:
     """Format ranked conferences for output."""
 
-    def __init__(self) -> None:
-        self.console = Console()
+    def __init__(self, console: Console | None = None) -> None:
+        self.console = console or Console()
 
     def format_table(self, conferences: list[RankedConference], limit: int = 20) -> None:
         """Output rich terminal table.
@@ -174,7 +174,14 @@ class OutputFormatter:
                 "notification": (
                     conf.notification_date.isoformat() if conf.notification_date else None
                 ),
+                "conference_start": (
+                    conf.conference_start.isoformat() if conf.conference_start else None
+                ),
+                "conference_end": (
+                    conf.conference_end.isoformat() if conf.conference_end else None
+                ),
                 "location": conf.location,
+                "categories": conf.categories,
                 "core_rank": conf.core_rank.value,
                 "topics": conf.topics,
                 "relevance": {
@@ -182,6 +189,7 @@ class OutputFormatter:
                     "reasoning": rc.relevance.reasoning,
                     "matched_topics": rc.relevance.matched_topics,
                     "confidence": rc.relevance.confidence,
+                    "analyzed": rc.relevance.analyzed,
                 },
                 "scores": {
                     "deadline": rc.deadline_score,

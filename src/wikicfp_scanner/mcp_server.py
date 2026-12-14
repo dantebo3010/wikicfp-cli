@@ -4,15 +4,12 @@ import json
 import logging
 from typing import Any, cast
 
-from .analysis.claude_analyzer import ClaudeAnalyzer
 from .cache.file_cache import FileCache
 from .config import CS_CATEGORIES, Config
+from .errors import FETCH_FAILURE_EXITS, ScannerError
 from .models import Conference
 from .output.formatters import OutputFormatter
-from .pdf.extractor import PDFExtractor, create_paper_from_text
-from .ranking.core_lookup import CORELookup
-from .ranking.scorer import ConferenceScorer
-from .scrapers.conference_site import ConferenceSiteScraper
+from .pipeline import load_paper, run_scan
 from .scrapers.wikicfp import WikiCFPScraper
 
 logger = logging.getLogger(__name__)
@@ -44,6 +41,9 @@ def create_mcp_server() -> Any:
         min_deadline_days: int = 7,
         max_deadline_days: int = 120,
         max_conferences: int = 50,
+        max_pages: int = 1,
+        model: str | None = None,
+        no_ai: bool = False,
     ) -> str:
         """Scan WikiCFP for conferences matching a research paper.
 
@@ -57,89 +57,41 @@ def create_mcp_server() -> Any:
             min_deadline_days: Minimum days until deadline.
             max_deadline_days: Maximum days until deadline.
             max_conferences: Maximum conferences to analyze in detail.
+            max_pages: Listing pages to read per category (20 events each).
+            model: Claude model alias or id for relevance (default "sonnet").
+            no_ai: Skip Claude and rank by deadline and CORE tier only.
 
         Returns:
-            JSON or CSV string with ranked conference recommendations.
+            JSON or CSV string with ranked conference recommendations, or
+            {"error": {"code", "message", "hint"}} on failure.
         """
-        if not pdf_path and not (title and abstract):
-            return json.dumps({"error": "Provide either pdf_path or both title and abstract"})
-
         config = Config()
         config.ranking.min_deadline_days = min_deadline_days
         config.ranking.max_deadline_days = max_deadline_days
-
-        # Extract paper
-        if pdf_path:
-            try:
-                extractor = PDFExtractor()
-                paper = extractor.extract(pdf_path)
-            except Exception as e:
-                logger.exception("Failed to extract PDF: %s", pdf_path)
-                return json.dumps({"error": f"Failed to extract PDF: {e}"})
-        else:
-            paper = create_paper_from_text(title or "", abstract or "")
-
-        # Run scan
-        cache = FileCache(config.cache)
-        formatter = OutputFormatter()
+        if model:
+            config.claude_model = model
+        if no_ai:
+            config.use_claude = False
 
         try:
-            async with WikiCFPScraper(config.scraper, cache) as scraper:
-                conferences = []
-                async for conf in scraper.scrape_all_categories(categories):
-                    conferences.append(conf)
-
-            if not conferences:
-                return json.dumps({"message": "No conferences found", "results": []})
-
-            # Get details
-            async with WikiCFPScraper(config.scraper, cache) as scraper:
-                detailed = []
-                for conf in conferences[:max_conferences]:
-                    detailed.append(await scraper.get_conference_details(conf))
-
-            # Filter by deadline
-            scorer = ConferenceScorer(config.ranking, CORELookup(config.core_rankings_path))
-            valid_conferences = scorer.filter_by_deadline(detailed)
-
-            if not valid_conferences:
-                return json.dumps({"message": "No conferences with valid deadlines", "results": []})
-
-            # Extract submission info
-            async with ConferenceSiteScraper(config.scraper, cache) as site_scraper:
-                analyzer = ClaudeAnalyzer(config)
-                for conf in valid_conferences:
-                    if conf.website_url:
-                        conf.submission_url = await site_scraper.extract_submission_url(conf)
-                        guidelines = await site_scraper.fetch_author_guidelines_text(conf)
-                        if guidelines:
-                            conf.formatting = analyzer.extract_formatting(guidelines)
-                    if not conf.submission_url and conf.cfp_text:
-                        conf.submission_url = site_scraper.extract_submission_url_from_cfp(
-                            conf.cfp_text
-                        )
-
-            # Analyze relevance
-            analyzer = ClaudeAnalyzer(config)
-            relevance_scores = {}
-            for conf in valid_conferences:
-                relevance_scores[conf.event_id] = analyzer.analyze_relevance(paper, conf)
-
-            # Rank
-            core_lookup = CORELookup(config.core_rankings_path)
-            scorer = ConferenceScorer(config.ranking, core_lookup)
-            ranked = scorer.rank_conferences(valid_conferences, relevance_scores)
-
-            if output_format == "csv":
-                return formatter.format_csv(ranked[:limit])
-            else:
-                return formatter.format_json(ranked[:limit])
-
+            paper = load_paper(pdf_path, title, abstract)
+            result = await run_scan(
+                config,
+                paper,
+                categories=categories,
+                max_conferences=max_conferences,
+                max_pages=max_pages,
+            )
+        except ScannerError as e:
+            return json.dumps(e.to_dict())
         except Exception as e:
             logger.exception("Scan failed")
-            return json.dumps({"error": f"Scan failed: {e}"})
-        finally:
-            cache.close()
+            return json.dumps(ScannerError("internal_error", f"Scan failed: {e}").to_dict())
+
+        formatter = OutputFormatter()
+        if output_format == "csv":
+            return formatter.format_csv(result.ranked[:limit])
+        return formatter.format_json(result.ranked[:limit])
 
     @mcp.tool()
     def list_categories() -> list[str]:
@@ -169,6 +121,16 @@ def create_mcp_server() -> Any:
                     wikicfp_url=f"{scraper.EVENT_URL}{event_id}",
                 )
                 detailed = await scraper.get_conference_details(conf)
+                failure = scraper.last_failure
+                if failure is not None:
+                    code, exit_code = FETCH_FAILURE_EXITS.get(failure.kind, ("upstream_error", 1))
+                    return json.dumps(
+                        ScannerError(
+                            code,
+                            f"Could not fetch WikiCFP event {event_id}: {failure.message}",
+                            exit_code=exit_code,
+                        ).to_dict()
+                    )
                 return json.dumps(
                     {
                         "event_id": detailed.event_id,
@@ -201,7 +163,9 @@ def create_mcp_server() -> Any:
                 )
         except Exception as e:
             logger.exception("Failed to fetch conference details for event %d", event_id)
-            return json.dumps({"error": f"Failed to fetch details: {e}"})
+            return json.dumps(
+                ScannerError("upstream_error", f"Failed to fetch details: {e}").to_dict()
+            )
         finally:
             cache.close()
 
