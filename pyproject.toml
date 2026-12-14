@@ -1,6 +1,6 @@
 [project]
 name = "wikicfp-scanner"
-dynamic = ["version"]
+version = "0.2.0"
 description = "Unofficial CLI that finds upcoming WikiCFP conferences for a research paper and ranks them with Claude and CORE tiers"
 readme = "README.md"
 license = "MIT"
@@ -72,11 +72,8 @@ mcp = [
 wikicfp = "wikicfp_scanner.cli:main"
 
 [build-system]
-requires = ["hatchling", "hatch-vcs"]
+requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-[tool.hatch.version]
-source = "vcs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/wikicfp_scanner"]

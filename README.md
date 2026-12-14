@@ -11,7 +11,7 @@ A command-line tool that finds upcoming conferences on [WikiCFP](http://www.wiki
 ## Features
 
 - **Paper input** - extracts title, abstract and keywords from a PDF, or takes `--title` / `--abstract` directly
-- **Polite scraping** - fetches WikiCFP category and CFP pages with a request-rate limit, retries and an on-disk cache
+- **Polite scraping** - one request per 5 seconds per host, retries with backoff on 429/5xx, and an on-disk cache with expiry
 - **Relevance ranking** - asks Claude (through the [Claude Code](https://claude.com/claude-code) CLI) how well the paper fits each call for papers
 - **CORE rankings** - looks up the conference tier (A*, A, B, C) from a CORE rankings CSV you download
 - **Submission details** - looks for submission-system links (EasyChair, OpenReview, HotCRP, ...) and formatting rules on conference sites
@@ -29,7 +29,7 @@ uv tool install wikicfp-scanner
 pip install git+https://github.com/dipankar/wikicfp-cli
 ```
 
-This installs the `wikicfp` command. `wikicfp scan` also needs the Claude Code CLI (`claude`) installed and signed in; set `CLAUDE_PATH` if it is not on your `PATH`.
+This installs the `wikicfp` command. For relevance ranking, install and sign in to the [Claude Code](https://claude.com/claude-code) CLI (`claude`); without it, `scan` still runs and ranks by deadline and CORE tier only. For CORE tiers, run `wikicfp download-core` once.
 
 ## Quick start
 
@@ -43,9 +43,11 @@ wikicfp scan --title "My Paper Title" --abstract "Paper abstract text..."
 # Specific categories, JSON output
 wikicfp scan --pdf paper.pdf -c "machine learning" -c "deep learning" --output json
 
-# Deadline window
-wikicfp scan --pdf paper.pdf --min-deadline-days 14 --max-deadline-days 90
+# Deadline window; no Claude
+wikicfp scan --pdf paper.pdf --min-deadline-days 14 --max-deadline-days 90 --no-ai
 ```
+
+`scan` prints a table on a terminal and JSON when piped. Errors in JSON mode are a single `{"error": {"code", "message", "hint"}}` object on stderr, with exit codes 0 ok, 1 error, 2 usage, 3 config, 4 not found, 5 rate limited, 6 network; see the [CLI reference](documentation/docs/cli-reference.md#errors-and-exit-codes). The Claude model defaults to the `sonnet` alias; set `--model` or `WIKICFP_CLAUDE_MODEL` (e.g. `haiku`, `claude-haiku-5-5`).
 
 | Command | Description |
 |---------|-------------|
@@ -53,6 +55,7 @@ wikicfp scan --pdf paper.pdf --min-deadline-days 14 --max-deadline-days 90
 | `wikicfp list-categories` | List the built-in CS categories |
 | `wikicfp download-core` | Download the CORE rankings CSV |
 | `wikicfp clear-cache` | Clear the cache directory |
+| `wikicfp completions bash\|zsh\|fish` | Print a shell completion script |
 | `wikicfp mcp` | Run the MCP server (needs `pip install 'wikicfp-scanner[mcp]'`) |
 
 ## Documentation

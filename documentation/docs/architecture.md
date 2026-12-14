@@ -101,10 +101,11 @@ Async web scraping with rate limiting:
 #### BaseScraper (`base.py`)
 
 - Async HTTP client using httpx
-- Rate limiting (1 request per 5 seconds for WikiCFP)
-- Automatic retry with exponential backoff
-- Integrated caching layer
-- Custom User-Agent header
+- Per-host rate limiting (one request per 5 seconds per host, shared across scraper instances)
+- Retries on 429/5xx, connection errors and timeouts, with exponential backoff, jitter and `Retry-After`
+- Integrated caching layer (diskcache, per-type TTLs)
+- User-Agent `wikicfp-scanner/<version> (+repo URL)`
+- Records why a fetch failed (`last_failure`), which the CLI maps to exit codes
 
 ### Claude Analyzer (`analysis/claude_analyzer.py`)
 
@@ -294,7 +295,6 @@ class RankedConference:
 | lxml | >= 5.0.0 | Fast HTML parser |
 | pdfplumber | >= 0.11.0 | PDF extraction |
 | pypdf | >= 4.0.0 | PDF fallback |
-| aiolimiter | >= 1.1.0 | Async rate limiting |
 | rich | >= 13.0.0 | Terminal formatting |
 | pydantic | >= 2.0.0 | Data validation |
 | diskcache | >= 5.6.0 | Persistent caching |
@@ -306,7 +306,7 @@ class RankedConference:
 The scraping pipeline is fully async for performance:
 
 - httpx for async HTTP requests
-- aiolimiter for async rate limiting
+- A small per-host rate limiter (`HostRateLimiter`)
 - AsyncIO for concurrent operations
 
 ### Caching Strategy

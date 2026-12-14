@@ -112,7 +112,7 @@ wikicfp scan --pdf paper.pdf --output csv > results.csv
 wikicfp list-categories
 
 # 2. Download CORE rankings (one-time setup)
-wikicfp download-core -o data/core_rankings.csv
+wikicfp download-core
 
 # 3. Scan for conferences
 wikicfp scan --pdf my-paper.pdf \

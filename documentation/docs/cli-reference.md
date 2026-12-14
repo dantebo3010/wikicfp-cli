@@ -11,7 +11,11 @@ wikicfp [OPTIONS] COMMAND [ARGS]...
 | Option | Description |
 |--------|-------------|
 | `--version` | Show version and exit |
+| `--verbose`, `-v` | More logging on stderr (`-vv` for debug) |
+| `--quiet`, `-q` | No progress or warnings on stderr |
 | `--help` | Show help message and exit |
+
+stdout only ever carries the command's result; progress, warnings and logs go to stderr.
 
 ---
 
@@ -30,8 +34,8 @@ You must provide either a PDF or both title and abstract.
 | Option | Type | Description |
 |--------|------|-------------|
 | `--pdf`, `-p` | PATH | Path to paper PDF file |
-| `--title`, `-t` | TEXT | Paper title (required if no PDF) |
-| `--abstract`, `-a` | TEXT | Paper abstract (required if no PDF) |
+| `--title`, `-t` | TEXT | Paper title (required if no PDF; overrides the PDF's title) |
+| `--abstract`, `-a` | TEXT | Paper abstract (required if no PDF; overrides the PDF's abstract) |
 
 ### Search Options
 
@@ -40,6 +44,17 @@ You must provide either a PDF or both title and abstract.
 | `--categories`, `-c` | TEXT | All CS categories | Categories to search. Can be repeated for multiple categories |
 | `--limit`, `-l` | INT | 20 | Maximum conferences to display in results |
 | `--max-conferences` | INT | 50 | Maximum conferences to analyze in detail |
+| `--max-pages` | INT | 1 | Listing pages per category (20 events each, newest deadline first). Paging stops early once deadlines fall before the window |
+
+### Analysis Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `--model` | TEXT | `sonnet` | Claude model for relevance scoring: a Claude Code alias (`sonnet`, `haiku`, `opus`) or a full id such as `claude-haiku-5-5`. Env: `WIKICFP_CLAUDE_MODEL` |
+| `--no-ai` | FLAG | False | Skip Claude; rank by deadline and CORE tier only |
+| `--core-rankings` | PATH | see [Configuration](configuration.md#core-rankings-file) | CORE rankings CSV. Env: `WIKICFP_CORE_RANKINGS` |
+
+If the Claude Code CLI is missing or not signed in, the scan still completes: a warning goes to stderr and every result has `relevance.analyzed: false`. After two consecutive Claude failures the remaining calls are skipped.
 
 ### Deadline Options
 
@@ -52,7 +67,7 @@ You must provide either a PDF or both title and abstract.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `--output`, `-o` | CHOICE | table | Output format: `table`, `json`, or `csv` |
+| `--output`, `-o` | CHOICE | auto | `table`, `json` or `csv`. Auto: table on a terminal, json when stdout is piped. Env: `WIKICFP_OUTPUT` |
 
 ### Cache Options
 
@@ -94,6 +109,10 @@ wikicfp scan --pdf paper.pdf --no-cache
 
 # Limit detailed analysis to 25 conferences
 wikicfp scan --pdf paper.pdf --max-conferences 25 --limit 10
+
+# No Claude, cheaper model, more listing pages
+wikicfp scan --pdf paper.pdf --no-ai
+wikicfp scan --pdf paper.pdf --model haiku --max-pages 3
 ```
 
 ---
@@ -106,32 +125,7 @@ Display all available CS categories for searching.
 wikicfp list-categories
 ```
 
-### Output
-
-```
-Available CS Categories:
-
-  - artificial intelligence
-  - machine learning
-  - deep learning
-  - computer vision
-  - natural language processing
-  - data mining
-  - databases
-  - software engineering
-  - programming languages
-  - computer networks
-  - distributed systems
-  - computer security
-  - cryptography
-  - human computer interaction
-  - computer graphics
-  - algorithms
-  - theory of computation
-  - operating systems
-  - robotics
-  - information retrieval
-```
+One category per line on a terminal; a JSON array when piped or with `--output json`.
 
 ---
 
@@ -140,26 +134,16 @@ Available CS Categories:
 Download CORE conference rankings CSV for local lookup.
 
 ```bash
-wikicfp download-core --output PATH
+wikicfp download-core [--output PATH]
 ```
 
 ### Options
 
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `--output`, `-o` | PATH | Yes | Output CSV file path |
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `--output`, `-o` | PATH | the path `scan` reads | Output CSV file path |
 
-### Example
-
-```bash
-wikicfp download-core -o data/core_rankings.csv
-```
-
-### Notes
-
-- Automatic download may fail due to CORE portal restrictions
-- If failed, manually download from [portal.core.edu.au/conf-ranks/](https://portal.core.edu.au/conf-ranks/)
-- Click "Export" on the CORE portal and save the CSV file
+Prints the saved path on stdout. Exits non-zero (see exit codes) if the portal cannot be reached, returns an error, or returns a web page instead of CSV; in that case export the CSV manually from [portal.core.edu.au/conf-ranks/](https://portal.core.edu.au/conf-ranks/).
 
 ---
 
@@ -168,7 +152,7 @@ wikicfp download-core -o data/core_rankings.csv
 Clear all cached data from the cache directory.
 
 ```bash
-wikicfp clear-cache
+wikicfp clear-cache [--cache-dir PATH]
 ```
 
 ### What Gets Cleared
@@ -200,46 +184,88 @@ Rich, colorized terminal table with:
 
 ### JSON
 
-Complete structured data export:
+An array, best match first. Field names are stable; new fields may be added.
 
 ```json
 [
   {
     "rank": 1,
-    "conference": {
-      "name": "ACL 2024",
-      "acronym": "ACL",
-      "deadline": "2024-04-15",
-      "website_url": "https://acl2024.org",
-      "submission_url": "https://openreview.net/...",
-      "topics": ["NLP", "computational linguistics"]
-    },
+    "event_id": 192038,
+    "name": "4th International Conference on Blockchain and Applications",
+    "acronym": "BLKCA 2026",
+    "wikicfp_url": "http://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=192038",
+    "website_url": "https://blkca2026.org/index",
+    "submission_url": "https://blkca2026.org/submission/index.php",
+    "deadline": "2026-12-12",
+    "notification": "2026-12-20",
+    "conference_start": "2026-12-29",
+    "conference_end": "2026-12-30",
+    "location": "Virtual Conference",
+    "categories": ["machine learning"],
+    "core_rank": "Unranked",
+    "topics": ["Blockchain and AI", "..."],
     "relevance": {
-      "topic_match": 0.95,
-      "reasoning": "Strong alignment with...",
-      "matched_topics": ["language models", "transformers"]
+      "topic_match": 0.8,
+      "reasoning": "...",
+      "matched_topics": ["..."],
+      "confidence": 0.9,
+      "analyzed": true
     },
-    "core_rank": "A*",
-    "combined_score": 0.92
+    "scores": {"deadline": 0.9, "tier": 0.1, "combined": 0.69},
+    "formatting": {"template": "IEEE", "page_limit": 8, "...": "..."}
   }
 ]
 ```
 
+`formatting` is present only when it was extracted. An empty result is `[]` with exit code 0.
+
 ### CSV
 
-Spreadsheet-compatible format with columns:
+Columns: `Rank, Acronym, Name, Deadline, CORE, Topic Match, Combined Score, Submission URL, Website URL, Template, Page Limit, Reasoning`.
 
-```
-rank,name,acronym,deadline,core_rank,topic_match,combined_score,submission_url
-1,ACL 2024,ACL,2024-04-15,A*,0.95,0.92,https://openreview.net/...
+---
+
+## completions
+
+Print a shell completion script.
+
+```bash
+wikicfp completions bash >> ~/.bashrc
+wikicfp completions zsh  >> ~/.zshrc
+wikicfp completions fish > ~/.config/fish/completions/wikicfp.fish
 ```
 
 ---
 
-## Exit Codes
+## mcp
 
-| Code | Description |
-|------|-------------|
-| 0 | Success |
-| 1 | Error (invalid input, scan failure, etc.) |
-| 2 | Usage error (missing required options) |
+Run the MCP server (`pip install 'wikicfp-scanner[mcp]'`). Tools: `scan_conferences` (same pipeline and options as `scan`), `list_categories`, `get_conference_details`. Tool errors are returned as the JSON error object below.
+
+```bash
+wikicfp mcp                      # stdio
+wikicfp mcp --transport http --port 8080
+```
+
+---
+
+## Errors and Exit Codes
+
+In JSON mode (`--output json`, or piped output with no `--output`), an error is a single JSON object on stderr:
+
+```json
+{"error": {"code": "network_error", "message": "Could not fetch any WikiCFP listing: ConnectError: ...", "hint": "Check your connection and try again later; ..."}}
+```
+
+Otherwise the message is printed as `Error: ...` / `Hint: ...` on stderr.
+
+| Code | Meaning | Error codes |
+|------|---------|-------------|
+| 0 | Success (including an empty result) | |
+| 1 | General or upstream error | `pdf_unreadable`, `pdf_no_text`, `upstream_error`, `internal_error` |
+| 2 | Usage error | `usage_error` |
+| 3 | Configuration error | `config_error` (e.g. MCP extra not installed) |
+| 4 | Not found | `pdf_not_found`, `not_found` |
+| 5 | Rate limited by WikiCFP (HTTP 429 after retries) | `rate_limited` |
+| 6 | Network failure or timeout after retries | `network_error` |
+
+A scan fails with 5 or 6 only when no WikiCFP listing page could be fetched; individual failed pages are logged and skipped.

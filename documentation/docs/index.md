@@ -84,4 +84,4 @@ WikiCFP Scanner supports 20 CS categories:
 
 - Python 3.10 or higher
 - [uv](https://github.com/astral-sh/uv) package manager (recommended)
-- [Claude CLI](https://claude.ai/code) for AI-powered relevance analysis
+- [Claude Code CLI](https://claude.com/claude-code) (optional) for relevance analysis

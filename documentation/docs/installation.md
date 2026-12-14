@@ -8,7 +8,7 @@ Before installing, ensure you have:
 
 - **Python 3.10+** - Check with `python --version`
 - **uv** - Fast Python package manager ([install guide](https://github.com/astral-sh/uv))
-- **Claude CLI** - For AI-powered analysis ([install guide](https://claude.ai/code))
+- **Claude Code CLI** (optional) - for relevance ranking ([install guide](https://claude.com/claude-code)). Without it, `scan` still runs and ranks by deadline and CORE tier.
 
 ## Installation Methods
 
@@ -76,11 +76,11 @@ You should see the version number and a list of 20 CS categories.
 
 ## Setting Up Claude CLI
 
-WikiCFP Scanner uses Claude AI for relevance analysis. The Claude CLI must be installed and authenticated.
+WikiCFP Scanner asks Claude for relevance scores through the Claude Code CLI (`claude -p`). It is optional: if `claude` is missing or not signed in, `scan` prints a warning and ranks by deadline and CORE tier only (use `--no-ai` to skip it deliberately).
 
 ### Install Claude CLI
 
-Follow the official installation guide at [claude.ai/code](https://claude.ai/code).
+Follow the official installation guide at [claude.com/claude-code](https://claude.com/claude-code).
 
 ### Authenticate
 
@@ -109,10 +109,10 @@ Add this to your shell profile (`~/.bashrc`, `~/.zshrc`) for persistence.
 For conference tier information (A*, A, B, C rankings), download the CORE rankings:
 
 ```bash
-wikicfp download-core -o data/core_rankings.csv
+wikicfp download-core
 ```
 
-If automatic download fails, manually download from [CORE Portal](https://portal.core.edu.au/conf-ranks/) and save to `data/core_rankings.csv`.
+This saves to `~/.local/share/wikicfp-scanner/core_rankings.csv` (or `$XDG_DATA_HOME/...`), which `scan` reads by default. Use `-o PATH` plus `WIKICFP_CORE_RANKINGS=PATH` (or `scan --core-rankings PATH`) for another location. If the automatic download fails, export the CSV from the [CORE portal](https://portal.core.edu.au/conf-ranks/) and save it there.
 
 ## Troubleshooting
 

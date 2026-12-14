@@ -10,7 +10,7 @@ Common questions and solutions for WikiCFP Scanner.
     WikiCFP Scanner is a CLI tool that helps researchers find relevant academic conferences for their papers. It scrapes WikiCFP, analyzes your paper with Claude AI, and ranks conferences by relevance.
 
 ??? question "Do I need a Claude API key?"
-    No, you don't need a direct API key. WikiCFP Scanner uses the Claude CLI, which handles authentication separately. Install Claude CLI from [claude.ai/code](https://claude.ai/code) and run `claude auth` to authenticate.
+    No, you don't need a direct API key. WikiCFP Scanner uses the Claude CLI, which handles authentication separately. Install Claude Code from [claude.com/claude-code](https://claude.com/claude-code) and sign in (`claude auth`). Claude is optional: without it, scans rank by deadline and CORE tier only.
 
 ??? question "How accurate is the relevance matching?"
     The AI matching is quite accurate but not perfect. Claude analyzes your paper's title, abstract, and keywords against each conference's topics and CFP text. Always review the top results manually. The tool provides reasoning for each match to help you evaluate.
@@ -61,7 +61,7 @@ Common questions and solutions for WikiCFP Scanner.
     Download CORE rankings with:
 
     ```bash
-    wikicfp download-core -o data/core_rankings.csv
+    wikicfp download-core
     ```
 
     If automatic download fails, manually download from [CORE Portal](https://portal.core.edu.au/conf-ranks/) and save the CSV.
@@ -93,11 +93,11 @@ Common questions and solutions for WikiCFP Scanner.
 
 ### "Claude CLI not found"
 
-**Cause**: Claude CLI is not installed or not in your PATH.
+**Cause**: Claude CLI is not installed or not in your PATH. The scan still completes (relevance shows as unavailable and `relevance.analyzed` is `false` in JSON).
 
 **Solution**:
 
-1. Install Claude CLI from [claude.ai/code](https://claude.ai/code)
+1. Install Claude Code from [claude.com/claude-code](https://claude.com/claude-code)
 2. Authenticate with `claude auth`
 3. Verify with `claude --version`
 

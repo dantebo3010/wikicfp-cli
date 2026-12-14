@@ -6,7 +6,12 @@ WikiCFP Scanner uses sensible defaults but can be customized through command-lin
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLAUDE_PATH` | `claude` | Path to Claude CLI executable |
+| `CLAUDE_PATH` | `claude` | Path to the Claude Code CLI executable |
+| `WIKICFP_CLAUDE_MODEL` | `sonnet` | Model for relevance scoring (`--model` overrides). Claude Code aliases (`sonnet`, `haiku`, `opus`) resolve to the current model; full ids such as `claude-haiku-5-5` also work |
+| `WIKICFP_CLAUDE_FORMATTING_MODEL` | `haiku` | Model for extracting formatting rules from author guidelines |
+| `WIKICFP_OUTPUT` | (auto) | Default `scan` output: `table`, `json` or `csv`. Auto is table on a terminal, json when piped |
+| `WIKICFP_CACHE_DIR` | `$XDG_CACHE_HOME/wikicfp-scanner` | Cache directory (`--cache-dir` overrides) |
+| `WIKICFP_CORE_RANKINGS` | see below | CORE rankings CSV (`--core-rankings` overrides) |
 
 ### Setting Environment Variables
 
@@ -22,14 +27,14 @@ export CLAUDE_PATH=/usr/local/bin/claude
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Rate limit | 5.0 seconds | Delay between WikiCFP requests |
-| Max retries | 3 | Retry attempts for failed requests |
-| Retry backoff | 2.0x | Exponential backoff multiplier |
-| Timeout | 30 seconds | HTTP request timeout |
-| User agent | `WikiCFP-Scanner/1.0` | HTTP User-Agent header |
+| Rate limit | 5.0 seconds | Minimum gap between requests to the same host (WikiCFP and each conference site) |
+| Attempts | 3 | Total attempts per URL; retried only on HTTP 429/500/502/503/504, connection errors and timeouts |
+| Backoff | 1s, 2s, ... | Exponential backoff with jitter; `Retry-After` is honoured (capped at 60s) |
+| Timeouts | 10s connect, 30s total | HTTP timeouts |
+| User agent | `wikicfp-scanner/<version> (+https://github.com/dipankar/wikicfp-cli)` | HTTP User-Agent header |
 
 !!! note "Rate Limiting"
-    WikiCFP requires a 5-second delay between requests to prevent overloading their servers. This is enforced automatically.
+    WikiCFP asks crawlers for at most one page every 5 seconds. The limit is per host and shared by everything in one run; cached pages are not re-fetched. WikiCFP is fetched over plain HTTP because it does not serve HTTPS.
 
 ### Cache Configuration
 
@@ -93,16 +98,16 @@ wikicfp scan --pdf paper.pdf \
 
 ## CORE Rankings File
 
-For CORE tier information, the tool looks for a CSV file at:
+For CORE tier information, `scan` reads the first of:
 
-```
-data/core_rankings.csv
-```
+1. `--core-rankings PATH` or `$WIKICFP_CORE_RANKINGS`
+2. `./data/core_rankings.csv`, if it exists (older docs suggested this path)
+3. `$XDG_DATA_HOME/wikicfp-scanner/core_rankings.csv` (default `~/.local/share/...`)
 
-Download using:
+`wikicfp download-core` saves to that default location. Both the CORE portal export (no header: ID, Title, Acronym, Source, Rank, ...) and CSVs with `Title`/`Acronym`/`Rank` headers are accepted. Without the file every conference counts as unranked and `scan` prints a warning.
 
 ```bash
-wikicfp download-core -o data/core_rankings.csv
+wikicfp download-core
 ```
 
 Or manually download from [CORE Portal](https://portal.core.edu.au/conf-ranks/).
@@ -184,7 +189,7 @@ wikicfp scan --pdf paper.pdf \
 | File | Location | Description |
 |------|----------|-------------|
 | Cache | `~/.cache/wikicfp-scanner/` | Cached HTTP responses |
-| CORE rankings | `data/core_rankings.csv` | Conference rankings |
+| CORE rankings | `~/.local/share/wikicfp-scanner/core_rankings.csv` | Conference rankings |
 
 ## Performance Tuning
 
