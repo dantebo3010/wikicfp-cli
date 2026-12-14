@@ -1,6 +1,6 @@
 """Tests for WikiCFP scraper."""
 
-from datetime import datetime
+from datetime import date
 
 import pytest
 
@@ -15,15 +15,16 @@ class TestWikiCFPScraper:
         config = ScraperConfig(rate_limit_seconds=0.01, max_retries=1)
         return WikiCFPScraper(config, cache=None)
 
-    def test_base_url_is_https(self) -> None:
-        assert WikiCFPScraper.BASE_URL.startswith("https://")
+    def test_base_url_is_http(self) -> None:
+        # www.wikicfp.com refuses connections on port 443.
+        assert WikiCFPScraper.BASE_URL == "http://www.wikicfp.com"
 
     def test_parse_date_formats(self, scraper: WikiCFPScraper) -> None:
-        assert scraper._parse_date("Jan 15, 2025") == datetime(2025, 1, 15)
-        assert scraper._parse_date("January 15, 2025") == datetime(2025, 1, 15)
-        assert scraper._parse_date("2025-01-15") == datetime(2025, 1, 15)
-        assert scraper._parse_date("15-Jan-2025") == datetime(2025, 1, 15)
-        assert scraper._parse_date("01/15/2025") == datetime(2025, 1, 15)
+        assert scraper._parse_date("Jan 15, 2025") == date(2025, 1, 15)
+        assert scraper._parse_date("January 15, 2025") == date(2025, 1, 15)
+        assert scraper._parse_date("2025-01-15") == date(2025, 1, 15)
+        assert scraper._parse_date("15-Jan-2025") == date(2025, 1, 15)
+        assert scraper._parse_date("01/15/2025") == date(2025, 1, 15)
 
     def test_parse_date_invalid(self, scraper: WikiCFPScraper) -> None:
         assert scraper._parse_date("TBD") is None
@@ -33,13 +34,13 @@ class TestWikiCFPScraper:
 
     def test_parse_date_range(self, scraper: WikiCFPScraper) -> None:
         start, end = scraper._parse_date_range("Jan 15-17, 2025")
-        assert start == datetime(2025, 1, 15)
-        assert end == datetime(2025, 1, 17)
+        assert start == date(2025, 1, 15)
+        assert end == date(2025, 1, 17)
 
     def test_parse_date_range_cross_month(self, scraper: WikiCFPScraper) -> None:
         start, end = scraper._parse_date_range("Jan 15 - Feb 17, 2025")
-        assert start == datetime(2025, 1, 15)
-        assert end == datetime(2025, 2, 17)
+        assert start == date(2025, 1, 15)
+        assert end == date(2025, 2, 17)
 
     def test_extract_topics(self, scraper: WikiCFPScraper) -> None:
         text = (

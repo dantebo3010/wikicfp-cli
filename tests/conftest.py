@@ -1,6 +1,6 @@
 """Shared test fixtures."""
 
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -8,6 +8,15 @@ import pytest
 
 from wikicfp_scanner.config import CacheConfig, Config, RankingConfig, ScraperConfig
 from wikicfp_scanner.models import Conference, CoreRank, Paper, RelevanceScore
+
+
+@pytest.fixture(autouse=True)
+def _isolate_user_dirs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep tests away from the real cache, CORE file and model settings."""
+    monkeypatch.setenv("WIKICFP_CACHE_DIR", str(tmp_path / "user-cache"))
+    monkeypatch.setenv("WIKICFP_CORE_RANKINGS", str(tmp_path / "no-core.csv"))
+    for var in ("WIKICFP_CLAUDE_MODEL", "WIKICFP_CLAUDE_FORMATTING_MODEL", "WIKICFP_OUTPUT"):
+        monkeypatch.delenv(var, raising=False)
 
 
 @pytest.fixture
@@ -72,7 +81,7 @@ def sample_conference() -> Conference:
         name="International Conference on Machine Learning",
         acronym="ICML",
         wikicfp_url="https://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=12345",
-        submission_deadline=datetime(2025, 6, 15),
+        submission_deadline=date(2025, 6, 15),
         core_rank=CoreRank.A,
         topics=["machine learning", "deep learning"],
     )
