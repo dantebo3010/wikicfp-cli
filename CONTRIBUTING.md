@@ -32,3 +32,15 @@ See the complete [Contributing Guide](documentation/docs/contributing.md) for de
 ## License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.
+
+## Finding Work
+
+- Open work is on the public roadmap board: https://github.com/users/dipankar/projects/4
+- Labels:
+  - `good first issue`: small and well defined.
+  - `help wanted`: the maintainer would welcome a contribution.
+  - `agent-ready`: names the files involved and says what "done" means, which suits a coding agent.
+- Comment on an issue to claim it before you start, and reference it in your pull request.
+- Coding agents: see [AGENTS.md](AGENTS.md) for commands, layout and conventions.
+- If you'd like mentoring while you contribute, see the [Open Source Mentorship Programme](https://github.com/dipankar/.github/discussions/2).
+- Questions are welcome in [Discussions Q&A](https://github.com/dipankar/wikicfp-cli/discussions/categories/q-a).
