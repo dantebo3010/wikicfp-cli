@@ -21,7 +21,7 @@ uv run pytest
 
 ## Full Guide
 
-See the complete [Contributing Guide](https://dipankar.github.io/wikicfp-cli/contributing/) for detailed instructions on:
+See the complete [Contributing Guide](documentation/docs/contributing.md) for detailed instructions on:
 
 - Development environment setup
 - Code style and linting

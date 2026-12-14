@@ -2,45 +2,36 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/wikicfp-scanner)](https://pypi.org/project/wikicfp-scanner/)
 [![Python](https://img.shields.io/pypi/pyversions/wikicfp-scanner)](https://pypi.org/project/wikicfp-scanner/)
-[![License](https://img.shields.io/pypi/l/wikicfp-scanner)](https://github.com/dipankar/wikicfp-cli/blob/main/LICENSE)
-[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000)](https://github.com/astral-sh/ruff)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Stop manually searching for conferences. Let AI find the perfect venue for your paper.**
+A command-line tool that finds upcoming conferences on [WikiCFP](http://www.wikicfp.com) for a research paper and ranks them by topic fit, deadline and CORE tier.
 
-WikiCFP Scanner is a command-line tool that scrapes [WikiCFP](http://www.wikicfp.com) for upcoming conferences, extracts information from your research paper (PDF or text), and uses Claude AI to rank conferences by relevance to your work.
+> Unofficial. Not affiliated with or endorsed by WikiCFP or CORE.
 
-## Key Features
+## Features
 
-- **Paper Analysis** - Extract title, abstract, and keywords from PDF papers
-- **Smart Scraping** - Async scraping of WikiCFP with rate limiting and caching
-- **AI-Powered Matching** - Claude AI analyzes paper-conference relevance
-- **CORE Rankings** - Integrates CORE conference rankings (A*, A, B, C)
-- **Submission Details** - Extracts submission URLs and formatting requirements
-- **Multiple Outputs** - Table (Rich), JSON, and CSV output formats
-- **Persistent Cache** - Disk-based caching to minimize repeated requests
+- **Paper input** - extracts title, abstract and keywords from a PDF, or takes `--title` / `--abstract` directly
+- **Polite scraping** - fetches WikiCFP category and CFP pages with a request-rate limit, retries and an on-disk cache
+- **Relevance ranking** - asks Claude (through the [Claude Code](https://claude.com/claude-code) CLI) how well the paper fits each call for papers
+- **CORE rankings** - looks up the conference tier (A*, A, B, C) from a CORE rankings CSV you download
+- **Submission details** - looks for submission-system links (EasyChair, OpenReview, HotCRP, ...) and formatting rules on conference sites
+- **Output** - Rich table, JSON or CSV; an optional MCP server (`wikicfp mcp`)
 
-## Quick Start
+## Install
 
-### Prerequisites
-
-- Python 3.10+
-- [uv](https://github.com/astral-sh/uv) package manager (recommended)
-- [Claude CLI](https://claude.ai/code) installed and configured
-
-### Installation
+Requires Python 3.10+.
 
 ```bash
-# Using pip (recommended)
 pip install wikicfp-scanner
-
-# Using uv
+# or
 uv tool install wikicfp-scanner
-
-# Or from source
+# or from source
 pip install git+https://github.com/dipankar/wikicfp-cli
 ```
 
-### Basic Usage
+This installs the `wikicfp` command. `wikicfp scan` also needs the Claude Code CLI (`claude`) installed and signed in; set `CLAUDE_PATH` if it is not on your `PATH`.
+
+## Quick start
 
 ```bash
 # Scan using a PDF
@@ -49,51 +40,41 @@ wikicfp scan --pdf my-paper.pdf
 # Scan using title and abstract
 wikicfp scan --title "My Paper Title" --abstract "Paper abstract text..."
 
-# Specify categories and output format
+# Specific categories, JSON output
 wikicfp scan --pdf paper.pdf -c "machine learning" -c "deep learning" --output json
 
-# Adjust deadline range
+# Deadline window
 wikicfp scan --pdf paper.pdf --min-deadline-days 14 --max-deadline-days 90
 ```
-
-## CLI Commands
 
 | Command | Description |
 |---------|-------------|
 | `wikicfp scan` | Scan WikiCFP for matching conferences |
-| `wikicfp list-categories` | List available CS categories |
-| `wikicfp download-core` | Download CORE rankings CSV |
+| `wikicfp list-categories` | List the built-in CS categories |
+| `wikicfp download-core` | Download the CORE rankings CSV |
 | `wikicfp clear-cache` | Clear the cache directory |
+| `wikicfp mcp` | Run the MCP server (needs `pip install 'wikicfp-scanner[mcp]'`) |
 
 ## Documentation
 
-Full documentation available at: https://dipankar.github.io/wikicfp-cli/
+The guides live in [`documentation/docs/`](documentation/docs/):
+[installation](documentation/docs/installation.md),
+[quick start](documentation/docs/quickstart.md),
+[CLI reference](documentation/docs/cli-reference.md),
+[configuration](documentation/docs/configuration.md),
+[FAQ](documentation/docs/faq.md).
 
-- [Installation Guide](https://dipankar.github.io/wikicfp-cli/installation/)
-- [Quick Start Tutorial](https://dipankar.github.io/wikicfp-cli/quickstart/)
-- [CLI Reference](https://dipankar.github.io/wikicfp-cli/cli-reference/)
-- [Configuration](https://dipankar.github.io/wikicfp-cli/configuration/)
-
-## Contributing
-
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-### Development Setup
+## Development
 
 ```bash
 git clone https://github.com/dipankar/wikicfp-cli
 cd wikicfp-cli
 uv sync --all-extras
-uv run ruff check .
-uv run pytest
+uv run ruff check . && uv run pytest
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- [WikiCFP](http://www.wikicfp.com) for conference data
-- [CORE Rankings](https://portal.core.edu.au/conf-ranks/) for ranking data
-- [Claude AI](https://claude.ai) for relevance analysis
+MIT. See [LICENSE](LICENSE). Conference data comes from [WikiCFP](http://www.wikicfp.com); rankings come from the [CORE portal](https://portal.core.edu.au/conf-ranks/).

@@ -1,4 +1,4 @@
-"""WikiCFP Scanner — AI-powered CLI to find the perfect academic conferences."""
+"""WikiCFP Scanner: find and rank upcoming WikiCFP conferences for a research paper."""
 
 from importlib.metadata import PackageNotFoundError, version
 

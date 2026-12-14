@@ -1,7 +1,7 @@
 [project]
 name = "wikicfp-scanner"
 dynamic = ["version"]
-description = "AI-powered CLI to find the perfect academic conferences for your research papers"
+description = "Unofficial CLI that finds upcoming WikiCFP conferences for a research paper and ranks them with Claude and CORE tiers"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -50,7 +50,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/dipankar/wikicfp-cli"
-Documentation = "https://dipankar.github.io/wikicfp-cli/"
+Documentation = "https://github.com/dipankar/wikicfp-cli/tree/main/documentation/docs"
 Repository = "https://github.com/dipankar/wikicfp-cli"
 Issues = "https://github.com/dipankar/wikicfp-cli/issues"
 
