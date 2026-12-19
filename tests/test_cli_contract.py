@@ -36,7 +36,7 @@ def fast_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 def pages_with_deadline(deadline: date) -> tuple[str, str]:
     """Fixture pages with the 'Dec 12, 2026' deadline moved to ``deadline``."""
-    human = deadline.strftime("%b %-d, %Y")
+    human = f"{deadline:%b} {deadline.day}, {deadline:%Y}"
     category = (FIXTURES / "category_page.html").read_text().replace("Dec 12, 2026", human)
     event = (
         (FIXTURES / "event_page.html")
