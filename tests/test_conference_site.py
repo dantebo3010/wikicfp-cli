@@ -75,11 +75,7 @@ class TestExtractSubmissionUrl:
         assert result == "https://example.org/submit-now"
 
     async def test_no_submission_link_returns_none(self, scraper: ConferenceSiteScraper) -> None:
-        html = (
-            "<html><body>"
-            '<a href="/about">About</a><a href="/program">Program</a>'
-            "</body></html>"
-        )
+        html = '<html><body><a href="/about">About</a><a href="/program">Program</a></body></html>'
         with respx.mock:
             mock_homepage(html)
             result = await scraper.extract_submission_url(make_conference())
@@ -127,9 +123,7 @@ class TestExtractAuthorGuidelinesUrl:
         self, scraper: ConferenceSiteScraper
     ) -> None:
         with respx.mock(assert_all_mocked=True):
-            result = await scraper.extract_author_guidelines_url(
-                make_conference(website_url=None)
-            )
+            result = await scraper.extract_author_guidelines_url(make_conference(website_url=None))
         assert result is None
 
 
@@ -158,9 +152,7 @@ class TestFetchAuthorGuidelinesText:
         ):
             assert marker not in result
 
-    async def test_text_is_capped_at_10000_characters(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    async def test_text_is_capped_at_10000_characters(self, scraper: ConferenceSiteScraper) -> None:
         html = "<html><body><main><p>" + "guideline " * 2000 + "</p></main></body></html>"
         with respx.mock:
             mock_guidelines_page(html)
