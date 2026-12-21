@@ -29,9 +29,7 @@ def make_conference(website_url: str | None = WEBSITE_URL) -> Conference:
 
 
 def mock_homepage(html: str, status_code: int = 200) -> None:
-    respx.get(WEBSITE_URL).mock(
-        return_value=httpx.Response(status_code, text=html)
-    )
+    respx.get(WEBSITE_URL).mock(return_value=httpx.Response(status_code, text=html))
 
 
 class TestExtractSubmissionUrl:
@@ -39,7 +37,7 @@ class TestExtractSubmissionUrl:
         self, scraper: ConferenceSiteScraper
     ) -> None:
         html = (
-            '<html><body>'
+            "<html><body>"
             '<a href="/portal/entry">Submit your paper</a>'
             f'<a href="{EASYCHAIR_URL}">Conference portal</a>'
             "</body></html>"
@@ -67,9 +65,7 @@ class TestExtractSubmissionUrl:
             result = await scraper.extract_submission_url(make_conference())
         assert result == "https://example.org/submit-now"
 
-    async def test_no_submission_link_returns_none(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    async def test_no_submission_link_returns_none(self, scraper: ConferenceSiteScraper) -> None:
         html = (
             "<html><body>"
             '<a href="/about">About</a><a href="/program">Program</a>'
@@ -92,9 +88,7 @@ class TestExtractSubmissionUrl:
         self, scraper: ConferenceSiteScraper
     ) -> None:
         with respx.mock(assert_all_mocked=True):
-            result = await scraper.extract_submission_url(
-                make_conference(website_url=None)
-            )
+            result = await scraper.extract_submission_url(make_conference(website_url=None))
         assert result is None
 
 
@@ -113,9 +107,7 @@ class TestExtractAuthorGuidelinesUrl:
             result = await scraper.extract_author_guidelines_url(make_conference())
         assert result == GUIDELINES_URL
 
-    async def test_no_guidelines_link_returns_none(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    async def test_no_guidelines_link_returns_none(self, scraper: ConferenceSiteScraper) -> None:
         html = '<html><body><a href="/program">Program</a></body></html>'
         with respx.mock:
             mock_homepage(html)
@@ -144,9 +136,7 @@ class TestFetchAuthorGuidelinesText:
             "<footer>FOOTER_MARKER</footer></body></html>"
         )
         with respx.mock:
-            respx.get(GUIDELINES_URL).mock(
-                return_value=httpx.Response(200, text=html)
-            )
+            respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(200, text=html))
             result = await scraper.fetch_author_guidelines_text(GUIDELINES_URL)
         assert result is not None
         assert "Papers must be at most 10 pages." in result
@@ -164,44 +154,32 @@ class TestFetchAuthorGuidelinesText:
     ) -> None:
         html = "<html><body><main><p>" + "guideline " * 2000 + "</p></main></body></html>"
         with respx.mock:
-            respx.get(GUIDELINES_URL).mock(
-                return_value=httpx.Response(200, text=html)
-            )
+            respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(200, text=html))
             result = await scraper.fetch_author_guidelines_text(GUIDELINES_URL)
         assert result is not None
         assert len(result) == 10000
 
-    async def test_fetch_failure_returns_none(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    async def test_fetch_failure_returns_none(self, scraper: ConferenceSiteScraper) -> None:
         with respx.mock:
-            respx.get(GUIDELINES_URL).mock(
-                return_value=httpx.Response(404, text="not found")
-            )
+            respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(404, text="not found"))
             result = await scraper.fetch_author_guidelines_text(GUIDELINES_URL)
         assert result is None
 
 
 class TestExtractSubmissionUrlFromCfp:
-    def test_finds_known_submission_system_url(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    def test_finds_known_submission_system_url(self, scraper: ConferenceSiteScraper) -> None:
         text = (
             "Details at https://example.org/conf/2027/ and submit via "
             f"{EASYCHAIR_URL} before the deadline."
         )
         assert scraper.extract_submission_url_from_cfp(text) == EASYCHAIR_URL
 
-    def test_first_known_submission_system_url_wins(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    def test_first_known_submission_system_url_wins(self, scraper: ConferenceSiteScraper) -> None:
         openreview_url = "https://openreview.net/group?id=Example/2027"
         text = f"Submit at {openreview_url} or {EASYCHAIR_URL} today."
         assert scraper.extract_submission_url_from_cfp(text) == openreview_url
 
-    def test_only_unrelated_urls_returns_none(
-        self, scraper: ConferenceSiteScraper
-    ) -> None:
+    def test_only_unrelated_urls_returns_none(self, scraper: ConferenceSiteScraper) -> None:
         text = "See https://example.org/conf/2027/ and https://example.com/about."
         assert scraper.extract_submission_url_from_cfp(text) is None
 
