@@ -1,5 +1,7 @@
 """Tests for the conference-site scraper (submission/guidelines discovery)."""
 
+from collections.abc import AsyncIterator
+
 import httpx
 import pytest
 import respx
@@ -11,11 +13,13 @@ from wikicfp_scanner.scrapers.conference_site import ConferenceSiteScraper
 WEBSITE_URL = "https://example.org/conf/2027/"
 GUIDELINES_URL = "https://example.org/guidelines"
 EASYCHAIR_URL = "https://easychair.org/conferences/?conf=example2027"
+GUIDELINES_LINK_HTML = '<html><body><a href="/guidelines">Author Guidelines</a></body></html>'
 
 
 @pytest.fixture
-def scraper() -> ConferenceSiteScraper:
-    return ConferenceSiteScraper(ScraperConfig(rate_limit_seconds=0.0))
+async def scraper() -> AsyncIterator[ConferenceSiteScraper]:
+    async with ConferenceSiteScraper(ScraperConfig(rate_limit_seconds=0.0)) as site_scraper:
+        yield site_scraper
 
 
 def make_conference(website_url: str | None = WEBSITE_URL) -> Conference:
@@ -30,6 +34,11 @@ def make_conference(website_url: str | None = WEBSITE_URL) -> Conference:
 
 def mock_homepage(html: str, status_code: int = 200) -> None:
     respx.get(WEBSITE_URL).mock(return_value=httpx.Response(status_code, text=html))
+
+
+def mock_guidelines_page(html: str, status_code: int = 200) -> None:
+    mock_homepage(GUIDELINES_LINK_HTML)
+    respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(status_code, text=html))
 
 
 class TestExtractSubmissionUrl:
@@ -136,8 +145,8 @@ class TestFetchAuthorGuidelinesText:
             "<footer>FOOTER_MARKER</footer></body></html>"
         )
         with respx.mock:
-            respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(200, text=html))
-            result = await scraper.fetch_author_guidelines_text(GUIDELINES_URL)
+            mock_guidelines_page(html)
+            result = await scraper.fetch_author_guidelines_text(make_conference())
         assert result is not None
         assert "Papers must be at most 10 pages." in result
         for marker in (
@@ -154,15 +163,15 @@ class TestFetchAuthorGuidelinesText:
     ) -> None:
         html = "<html><body><main><p>" + "guideline " * 2000 + "</p></main></body></html>"
         with respx.mock:
-            respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(200, text=html))
-            result = await scraper.fetch_author_guidelines_text(GUIDELINES_URL)
+            mock_guidelines_page(html)
+            result = await scraper.fetch_author_guidelines_text(make_conference())
         assert result is not None
         assert len(result) == 10000
 
     async def test_fetch_failure_returns_none(self, scraper: ConferenceSiteScraper) -> None:
         with respx.mock:
-            respx.get(GUIDELINES_URL).mock(return_value=httpx.Response(404, text="not found"))
-            result = await scraper.fetch_author_guidelines_text(GUIDELINES_URL)
+            mock_guidelines_page("not found", status_code=404)
+            result = await scraper.fetch_author_guidelines_text(make_conference())
         assert result is None
 
 
